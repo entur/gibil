@@ -1,42 +1,152 @@
+# Minor and patch updates come as one PR per ecosystem (group minor-and-patch).
+# Freyja merges a group only if it would merge each update in it alone.
+# Majors, security updates, @types/* (no release notes), docker, helm and
+# terraform get one PR per dependency.
+# 4 day cooldown, except for the Entur packages listed under exclude.
+# Same file in every repo: comment out the ecosystems the repo does not use.
 version: 2
-
 updates:
-  # 1. GitHub Actions (CI/CD workflows)
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: "weekly"
-      time: "09:00"
-      timezone: "Europe/Oslo"
       day: "monday"
-    open-pull-requests-limit: 2
+      time: "06:00"
+      timezone: "Europe/Oslo"
+    open-pull-requests-limit: 100
+    groups:
+      minor-and-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 4
+      exclude: ["entur/*"]
+    commit-message:
+      prefix: "chore"
+      include: "scope"
 
-  # 2. Maven
+  #   - package-ecosystem: "gradle"
+  #     directories: ["/"]
+  #     schedule:
+  #       interval: "weekly"
+  #       day: "monday"
+  #       time: "06:00"
+  #       timezone: "Europe/Oslo"
+  #     open-pull-requests-limit: 100
+  #     groups:
+  #       minor-and-patch:
+  #         applies-to: "version-updates"
+  #         patterns: ["*"]
+  #         update-types: ["minor", "patch"]
+  #     cooldown:
+  #       default-days: 4
+  #       exclude: ["org.entur*", "org.rutebanken*"]
+  #     commit-message:
+  #       prefix: "chore"
+  #       include: "scope"
+
   - package-ecosystem: "maven"
-    directory: "/"
+    directories: ["/"]
     schedule:
       interval: "weekly"
-      time: "09:00"
-      timezone: "Europe/Oslo"
       day: "monday"
-    open-pull-requests-limit: 2
+      time: "06:00"
+      timezone: "Europe/Oslo"
+    open-pull-requests-limit: 100
+    groups:
+      minor-and-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 4
+      exclude: ["org.entur*", "org.rutebanken*"]
+    commit-message:
+      prefix: "chore"
+      include: "scope"
 
-  # 3. Docker
+  #   - package-ecosystem: "npm"
+  #     directories: ["/"]
+  #     schedule:
+  #       interval: "weekly"
+  #       day: "monday"
+  #       time: "06:00"
+  #       timezone: "Europe/Oslo"
+  #     open-pull-requests-limit: 100
+  #     groups:
+  #       minor-and-patch:
+  #         applies-to: "version-updates"
+  #         patterns: ["*"]
+  #         exclude-patterns: ["@types/*"]
+  #         update-types: ["minor", "patch"]
+  #     cooldown:
+  #       default-days: 4
+  #       exclude: ["@entur/*"]
+  #     commit-message:
+  #       prefix: "chore"
+  #       include: "scope"
+
+  #   - package-ecosystem: "bun"
+  #     directories: ["/"]
+  #     schedule:
+  #       interval: "weekly"
+  #       day: "monday"
+  #       time: "06:00"
+  #       timezone: "Europe/Oslo"
+  #     open-pull-requests-limit: 100
+  #     groups:
+  #       minor-and-patch:
+  #         applies-to: "version-updates"
+  #         patterns: ["*"]
+  #         exclude-patterns: ["@types/*"]
+  #         update-types: ["minor", "patch"]
+  #     cooldown:
+  #       default-days: 4
+  #       exclude: ["@entur/*"]
+  #     commit-message:
+  #       prefix: "chore"
+  #       include: "scope"
+
   - package-ecosystem: "docker"
-    directory: "/"
+    directories: ["/", "/[!.]*"]
     schedule:
       interval: "weekly"
-      time: "09:00"
-      timezone: "Europe/Oslo"
       day: "monday"
-    open-pull-requests-limit: 2
+      time: "06:00"
+      timezone: "Europe/Oslo"
+    open-pull-requests-limit: 100
+    cooldown:
+      default-days: 4
+    commit-message:
+      prefix: "chore"
+      include: "scope"
 
-  # 4. Helm
   - package-ecosystem: "helm"
-    directory: "/helm"
+    directories: ["/helm/*"]
     schedule:
       interval: "weekly"
-      time: "09:00"
-      timezone: "Europe/Oslo"
       day: "monday"
-    open-pull-requests-limit: 2
+      time: "06:00"
+      timezone: "Europe/Oslo"
+    open-pull-requests-limit: 100
+    cooldown:
+      default-days: 4
+      exclude: ["common"]
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  #   - package-ecosystem: "terraform"
+  #     directories: ["/terraform"]
+  #     schedule:
+  #       interval: "weekly"
+  #       day: "monday"
+  #       time: "06:00"
+  #       timezone: "Europe/Oslo"
+  #     open-pull-requests-limit: 100
+  #     cooldown:
+  #       default-days: 4
+  #     commit-message:
+  #       prefix: "chore"
+  #       include: "scope"

@@ -55,7 +55,7 @@ class FindServiceJourneyTest {
         File("src/test/resources/extimeData/test-dynamic.xml").writeText(buildDynamicXml())
 
         // then init service so it picks up the new file
-        service = FindServiceJourney(mockk<HttpClient>(), "https://mock-url", "src/test/resources/extimeData")
+        service = FindServiceJourney(mockk<HttpClient>(), "", "src/test/resources/extimeData")
             .also { it.init() }
     }
 

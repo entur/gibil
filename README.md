@@ -65,7 +65,7 @@ entur.api.base-url-stop-places=https://api.entur.io/stop-places/v1/read/stop-pla
 - **OkHttp** for API calls, **Kotlinx Coroutines** for concurrent batching
 - **JAXB** for XML marshalling (Avinor, SIRI, NeTEx)
 - **MockK** + **JUnit 5** for testing, **JaCoCo** + **SonarQube** for coverage
-- **Docker** (Alpine + Java 21), **Helm** + **Kubernetes** for deployment
+- **Docker** (distroless Java 21), **Helm** + **Kubernetes** for deployment
 - **GitHub Actions** CI/CD: build, SonarQube scan, Docker build/push, deploy to dev/tst/prd
 
 ## Development

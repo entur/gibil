@@ -6,6 +6,11 @@ metadata:
   labels:
     {{- include "gibil.common.labels" . | nindent 4 }}
 data:
+  # Argument file for java (java @file), from jvm.args and jvm.argsExtra in values.yaml.
+  jvm.args: |
+    {{- range concat .Values.jvm.args .Values.jvm.argsExtra }}
+    {{ . }}
+    {{- end }}
   application.properties: |-
     # Spring Boot
     avinor.api.base-url-xmlfeed=https://asrv.avinor.no/XmlFeed/v1.0

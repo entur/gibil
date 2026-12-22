@@ -58,12 +58,10 @@ object SiriConfig {
 object FindServiceJourneyPaths {
     //base path when running on a local computer, and not in cloud
     val LOCAL_BASEPATH = "src/main/resources/extimeData"
-    val CLOUD_BASEPATH = "/tmp/netex_data"
 }
 
 object TiamatImportPaths {
     val LOCAL_BASEPATH = "src/main/resources/stopPlaceData"
-    val CLOUD_BASEPATH = "/tmp/stop_place_data"
 }
 
 object AvinorApiConfig {

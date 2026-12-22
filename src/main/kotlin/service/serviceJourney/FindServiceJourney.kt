@@ -1,7 +1,6 @@
 package service.serviceJourney
 
 import jakarta.annotation.PostConstruct
-import java.io.File
 import model.serviceJourney.ServiceJourney
 import handler.netex.ServiceJourneyParser
 import util.Dates.tomorrowDaytype
@@ -19,8 +18,9 @@ private val LOG = LoggerFactory.getLogger(FindServiceJourney::class.java)
 class ServiceJourneyNotFoundException(message: String) : Exception(message)
 
 /**
- * @param httpClient used to download NeTEx data when running locally
- * @param configuredPath optional override for the NeTEx data directory, set via `gibil.extime.path`
+ * @param httpClient used to download the NeTEx data at startup
+ * @param netexDataUrl the NeTEx archive to download. Blank: use the data that is in [configuredPath].
+ * @param configuredPath the NeTEx data directory, set via `org.gibil.extime.data-file`. Defaults to a directory for local runs.
  */
 @Service
 class FindServiceJourney(
@@ -28,9 +28,7 @@ class FindServiceJourney(
     @Value("\${netex.data.url}") private val netexDataUrl: String,
     @Value("\${org.gibil.extime.data-file:#{null}}") private val configuredPath: String?
 ) {
-    val pathBase = configuredPath
-        ?: if (File(FindServiceJourneyPaths.CLOUD_BASEPATH).exists()) FindServiceJourneyPaths.CLOUD_BASEPATH
-        else FindServiceJourneyPaths.LOCAL_BASEPATH
+    val pathBase = configuredPath ?: FindServiceJourneyPaths.LOCAL_BASEPATH
 
     lateinit var serviceJourneyList: List<ServiceJourney>
 
@@ -38,9 +36,8 @@ class FindServiceJourney(
     fun init() {
         val totalStart = System.nanoTime()
 
-        //if the pathbase is a local pc, and not in k8s in GCP, then download and unzip extime data
-        if (pathBase == FindServiceJourneyPaths.LOCAL_BASEPATH) {
-            ZipUtil.downloadAndUnzip(netexDataUrl, FindServiceJourneyPaths.LOCAL_BASEPATH, httpClient)
+        if (netexDataUrl.isNotBlank()) {
+            ZipUtil.downloadAndUnzip(netexDataUrl, pathBase, httpClient)
         }
         //Makes debug lines for each journey if debug logging is enabled, to give insight into what journeys are being parsed and stored in the serviceJourneyList
         serviceJourneyList = findServiceJourney().also { journeys ->

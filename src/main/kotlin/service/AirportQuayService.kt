@@ -22,15 +22,13 @@ class AirportQuayService(
     @Value("\${org.gibil.stopPlace.data-file:#{null}}") private val configuredPath: String?,
     @Value("\${use.gate.mapping.enabled:false}") private val useGateMapping: Boolean
 ) {
-    private val basePath = configuredPath
-        ?: if (File(TiamatImportPaths.CLOUD_BASEPATH).exists()) TiamatImportPaths.CLOUD_BASEPATH
-        else TiamatImportPaths.LOCAL_BASEPATH
+    private val basePath = configuredPath ?: TiamatImportPaths.LOCAL_BASEPATH
 
     private var iataToQuayMap: Map<String, Map<String, String>> = emptyMap()
 
     @PostConstruct
     internal fun init() {
-        if (basePath == TiamatImportPaths.LOCAL_BASEPATH) {
+        if (stopPlaceDataUrl.isNotBlank()) {
             ZipUtil.downloadAndUnzip(stopPlaceDataUrl, basePath, httpClient)
         }
         refreshQuayMapping()

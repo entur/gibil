@@ -76,6 +76,15 @@ class FlightStateCache (
     }
 
     /**
+     * Drops the cached state of [flights], so that the next poll sees them as changed.
+     * Used when a delivery failed and the flights must be sent again.
+     */
+    fun forget(flights: Collection<UnifiedFlight>) {
+        flights.forEach { flightStateMap.remove(cacheKey(it)) }
+        LOG.info("Dropped {} flights from the cache, they will be sent again", flights.size)
+    }
+
+    /**
      * Returns the current number of entries in the cache, used for logging and testing.
      * @return Number of key-value pairs currently stored in the cache.
      */

@@ -65,6 +65,20 @@ class FlightStateCacheTest {
     }
 
     @Nested
+    inner class Forget {
+        @Test
+        fun `forget should make only the given flights count as changed again`() {
+            val failed = ServiceTestHelper.mockFlight("WF921", "2026-03-23")
+            val other = ServiceTestHelper.mockFlight("WF922", "2026-03-23")
+            cache.populateCache(listOf(failed, other))
+
+            cache.forget(listOf(failed))
+
+            Assertions.assertEquals(listOf(failed), cache.filterChanged(listOf(failed, other)))
+        }
+    }
+
+    @Nested
     inner class FilterChanged {
         @Test
         fun `filterChanged should return only changed flights`() {

@@ -55,7 +55,7 @@ class AvinorPollingServiceTest {
         every { flightAggregationService.buildUnifiedFlights() } returns flights
         every { flightStateCache.filterChanged(flights) } returns flights
         every { siriETMapper.mapUnifiedFlightsToSiri(flights) } returns siriPayload
-        every { subscriptionManager.pushSiriToSubscribers(siriPayload) } just Runs
+        every { subscriptionManager.pushSiriToSubscribers(siriPayload) } returns true
 
         service.pollAndPushUpdates()
 
@@ -141,11 +141,39 @@ class AvinorPollingServiceTest {
         every { flightAggregationService.buildUnifiedFlights() } returns allFlights
         every { flightStateCache.filterChanged(allFlights) } returns listOf(changed)
         every { siriETMapper.mapUnifiedFlightsToSiri(listOf(changed)) } returns siriPayload
-        every { subscriptionManager.pushSiriToSubscribers(siriPayload) } just Runs
+        every { subscriptionManager.pushSiriToSubscribers(siriPayload) } returns true
 
         service.pollAndPushUpdates()
 
         verify { siriETMapper.mapUnifiedFlightsToSiri(listOf(changed)) }
         verify(exactly = 0) { siriETMapper.mapUnifiedFlightsToSiri(allFlights) }
+    }
+
+    @Test
+    fun `should send flights again on next poll until push succeeds`() {
+        val flights = listOf(ServiceTestHelper.mockFlight("WF844", "2026-02-26"))
+        val pollingService = AvinorPollingService(
+            flightAggregationService, FlightStateCache(false), serviceJourneyResolver, siriETMapper, subscriptionManager
+        )
+        every { flightAggregationService.buildUnifiedFlights() } returns flights
+        every { siriETMapper.mapUnifiedFlightsToSiri(flights) } returns mockk()
+        every { subscriptionManager.pushSiriToSubscribers(any()) } returnsMany listOf(false, true)
+
+        repeat(3) { pollingService.pollAndPushUpdates() }
+
+        verify(exactly = 2) { subscriptionManager.pushSiriToSubscribers(any()) }
+    }
+
+    @Test
+    fun `should send flights again on next poll when mapping throws`() {
+        val flights = listOf(ServiceTestHelper.mockFlight("WF844", "2026-02-26"))
+        every { flightAggregationService.buildUnifiedFlights() } returns flights
+        every { flightStateCache.filterChanged(flights) } returns flights
+        every { flightStateCache.forget(flights) } just Runs
+        every { siriETMapper.mapUnifiedFlightsToSiri(flights) } throws RuntimeException("mapping failed")
+
+        service.pollAndPushUpdates()
+
+        verify(exactly = 1) { flightStateCache.forget(flights) }
     }
 }

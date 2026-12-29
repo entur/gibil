@@ -45,10 +45,15 @@ class AvinorPollingService(
             if (changedFlights.isNotEmpty()) {
                 LOG.info("Detected {} changed flights out of {}", changedFlights.size, allFlights.size)
 
-                val resolved = serviceJourneyResolver.resolve(changedFlights)
-                val siri = siriETMapper.mapUnifiedFlightsToSiri(resolved)
-
-                subscriptionManager.pushSiriToSubscribers(siri)
+                // filterChanged has already cached the new state, so drop it again if the update did not reach everyone.
+                var delivered = false
+                try {
+                    val resolved = serviceJourneyResolver.resolve(changedFlights)
+                    val siri = siriETMapper.mapUnifiedFlightsToSiri(resolved)
+                    delivered = subscriptionManager.pushSiriToSubscribers(siri)
+                } finally {
+                    if (!delivered) flightStateCache.forget(changedFlights)
+                }
             } else {
                 LOG.debug("No flight changes detected")
             }

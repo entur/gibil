@@ -5,6 +5,8 @@ import subscription.helper.SubscriptionHttpHelper
 import subscription.model.SiriDataType
 import subscription.model.Subscription
 import subscription.repository.FlightStateCache
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.BeforeEach
 import service.FlightAggregationService
@@ -49,16 +51,18 @@ class SubscriptionManagerTest {
         subscriptionManager.addSubscription(subscription)
 
         coVerify(exactly = 1) { subscriptionHttpHelper.postData(subscription.address, any()) }
+        verify(exactly = 0) { flightStateCache.forget(any()) }
     }
 
     @Test
     fun `Should handle failed initial delivery`() {
         val subscription = createTestSubscription()
-        coEvery { subscriptionHttpHelper.postData(any(), any()) } throws Exception("Connection error")
+        every { subscriptionHttpHelper.postData(any(), any()) } returns -1
 
         subscriptionManager.addSubscription(subscription)
 
-        coVerify(exactly = 1) { subscriptionHttpHelper.postData(subscription.address, any()) }
+        verify(exactly = 1) { subscriptionHttpHelper.postData(subscription.address, any()) }
+        verify(exactly = 1) { flightStateCache.forget(any()) }
     }
 
     @Test
@@ -73,7 +77,7 @@ class SubscriptionManagerTest {
         coEvery { subscriptionHttpHelper.postData(any(), any()) } returns 200
 
         val siri = createSiriWithET()
-        subscriptionManager.pushSiriToSubscribers(siri)
+        assertTrue(subscriptionManager.pushSiriToSubscribers(siri))
 
         coVerify(exactly = 2) { subscriptionHttpHelper.postData(any(), any()) }
         coVerify { subscriptionHttpHelper.postData(subscription1.address, any()) }
@@ -94,16 +98,19 @@ class SubscriptionManagerTest {
     }
 
     @Test
-    fun `Should handle push failure and increment failure counter`() {
-        val subscription = createTestSubscription()
-        coEvery { subscriptionHttpHelper.postData(any(), any()) } throws Exception("Network error")
+    fun `Should report failed push and still push to the other subscribers`() {
+        val failing = createTestSubscription("sub001", address = "http://localhost:8080/notify1")
+        val working = createTestSubscription("sub002", address = "http://localhost:8080/notify2")
+        subscriptionManager.addSubscription(failing)
+        subscriptionManager.addSubscription(working)
+        clearMocks(subscriptionHttpHelper, answers = false)
 
-        subscriptionManager.addSubscription(subscription)
+        listOf(-1, 500).forEach { responseCode ->
+            every { subscriptionHttpHelper.postData(failing.address, any()) } returns responseCode
+            assertFalse(subscriptionManager.pushSiriToSubscribers(createSiriWithET()))
+        }
 
-        val siri = createSiriWithET()
-        subscriptionManager.pushSiriToSubscribers(siri)
-
-        coVerify(atLeast = 1) { subscriptionHttpHelper.postData(subscription.address, any()) }
+        verify(exactly = 2) { subscriptionHttpHelper.postData(working.address, any()) }
     }
 
     @Test
@@ -162,9 +169,64 @@ class SubscriptionManagerTest {
         // 6th run should now see hasFailed = true and terminate
         runnableSlot.captured.run()
 
-        coVerify(atLeast = 5) { subscriptionHttpHelper.postHeartbeat(subscription.address, any()) }
+        coVerify(exactly = 5) { subscriptionHttpHelper.postHeartbeat(subscription.address, any()) }
+        verify(exactly = 1) { mockExecutor.shutdown() }
 
         unmockkStatic(Executors::class)
+    }
+
+    @Test
+    fun `Should not terminate subscription when failed heartbeats are not consecutive`() {
+        val subscription = createTestSubscription()
+        val runnableSlot = slot<Runnable>()
+        val mockExecutor = mockk<ScheduledExecutorService>()
+
+        every { mockExecutor.scheduleAtFixedRate(capture(runnableSlot), any(), any(), any()) } returns mockk()
+        every { mockExecutor.shutdown() } just Runs
+
+        mockkStatic(Executors::class)
+        every { Executors.newSingleThreadScheduledExecutor() } returns mockExecutor
+
+        subscriptionManager.addSubscription(subscription)
+        unmockkStatic(Executors::class)
+
+        repeat(3) {
+            every { subscriptionHttpHelper.postHeartbeat(any(), any()) } returns 500
+            repeat(4) { runnableSlot.captured.run() }
+            every { subscriptionHttpHelper.postHeartbeat(any(), any()) } returns 200
+            runnableSlot.captured.run()
+        }
+
+        verify(exactly = 15) { subscriptionHttpHelper.postHeartbeat(any(), any()) }
+        verify(exactly = 0) { mockExecutor.shutdown() }
+    }
+
+    @Test
+    fun `Should terminate subscription after max failed pushes even if heartbeats succeed`() {
+        val subscription = createTestSubscription()
+        val runnableSlot = slot<Runnable>()
+        val mockExecutor = mockk<ScheduledExecutorService>()
+
+        every { mockExecutor.scheduleAtFixedRate(capture(runnableSlot), any(), any(), any()) } returns mockk()
+        every { mockExecutor.shutdown() } just Runs
+
+        mockkStatic(Executors::class)
+        every { Executors.newSingleThreadScheduledExecutor() } returns mockExecutor
+
+        subscriptionManager.addSubscription(subscription)
+        unmockkStatic(Executors::class)
+
+        every { subscriptionHttpHelper.postHeartbeat(any(), any()) } returns 200
+        every { subscriptionHttpHelper.postData(any(), any()) } returns 500
+        repeat(5) {
+            runnableSlot.captured.run()
+            subscriptionManager.pushSiriToSubscribers(createSiriWithET())
+        }
+        verify(exactly = 0) { mockExecutor.shutdown() }
+
+        runnableSlot.captured.run()
+
+        verify(exactly = 1) { mockExecutor.shutdown() }
     }
 
     @Test

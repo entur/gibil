@@ -52,7 +52,6 @@ Key properties in `application.properties` (overridable via environment/ConfigMa
 
 ```properties
 avinor.api.base-url-xmlfeed=https://asrv.avinor.no/XmlFeed/v1.0
-avinor.api.base-url-airport-names=https://asrv.avinor.no/airportNames/v1.0
 entur.api.base-url-stop-places=https://api.entur.io/stop-places/v1/read/stop-places
 
 # Override the NeTEx data directory (defaults to GCP path in cluster)

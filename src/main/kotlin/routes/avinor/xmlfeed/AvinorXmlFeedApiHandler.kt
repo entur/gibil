@@ -1,17 +1,15 @@
 package routes.avinor.xmlfeed
 
-import routes.avinor.airportname.AvinorAirportNamesApiHandler
 import util.HttpClient
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.web.util.UriComponentsBuilder
 
 /**
- * Is the handler for XMLfeed- and airportcode-Api, and also handles converting java time instant-datetimes into correct timezone for user.
+ * Builds the url for the Avinor XmlFeed api and fetches flights from it.
  */
 @Component
 class AvinorXmlFeedApiHandler(
-    private val airportNameHandler: AvinorAirportNamesApiHandler,
     private val httpClient: HttpClient,
     @Value("\${avinor.api.base-url-xmlfeed}") private val baseUrlXmlFeed: String
 ) {
@@ -22,10 +20,6 @@ class AvinorXmlFeedApiHandler(
      * @return finished AvinorXmlFeed url String
      */
     fun avinorXmlFeedUrlBuilder(params: AvinorXmlFeedParamsLogic): String {
-        require(airportNameHandler.airportCodeValidator(params.airportCode)) {
-            "Invalid airport code: ${params.airportCode}"
-        }
-
         val builder = UriComponentsBuilder.fromUriString(baseUrlXmlFeed)
             .queryParam("airport", params.airportCode.uppercase())
             .queryParam("TimeFrom", params.timeFrom)

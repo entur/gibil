@@ -5,7 +5,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import routes.avinor.xmlfeed.AvinorXmlFeedParamsLogic
 import routes.avinor.xmlfeed.AvinorXmlFeedApiHandler
-import routes.avinor.airportname.AvinorAirportNamesApiHandler
+import model.AirportIATA
 import util.HttpClient
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
@@ -15,19 +15,13 @@ import java.net.URI
 
 class AvinorXmlFeedApiHandlerTest {
 
-    private lateinit var airportNamesHandler: AvinorAirportNamesApiHandler
     private lateinit var httpClient: HttpClient
     private lateinit var apiHandler: AvinorXmlFeedApiHandler
 
     @BeforeEach
     fun setUp() {
-        airportNamesHandler = mockk {
-            every { airportCodeValidator("OSL") } returns true
-            every { airportCodeValidator("BGO") } returns true
-            every { airportCodeValidator(not(or(eq("OSL"), eq("BGO")))) } returns false
-        }
         httpClient = mockk()
-        apiHandler = AvinorXmlFeedApiHandler(airportNamesHandler, httpClient, "http://fake-url")
+        apiHandler = AvinorXmlFeedApiHandler(httpClient, "http://fake-url")
     }
 
     @Test
@@ -175,11 +169,13 @@ class AvinorXmlFeedApiHandlerTest {
     }
 
     @Test
-    fun `fetchFlights throws when airport code is invalid`() {
-        val params = AvinorXmlFeedParamsLogic(airportCode = "XXX")
+    fun `fetchFlights makes only the feed call for every airport`() {
+        every { httpClient.apiCall(any(), any()) } returns Result.success("<xml/>")
 
-        Assertions.assertThrows(IllegalArgumentException::class.java) {
-            apiHandler.fetchFlights(params)
+        AirportIATA.entries.forEach { airport ->
+            Assertions.assertTrue(apiHandler.fetchFlights(AvinorXmlFeedParamsLogic(airportCode = airport.name)).isSuccess)
+            verify(exactly = 1) { httpClient.apiCall(match { "airport=${airport.name}&" in it }, any()) }
         }
+        verify(exactly = AirportIATA.entries.size) { httpClient.apiCall(any(), any()) }
     }
 }
